@@ -1,0 +1,40 @@
+name: Actualizar o tempo (MeteoGalicia)
+
+on:
+  schedule:
+    - cron: "17 * * * *"     # cada hora, no minuto 17
+  workflow_dispatch:          # botón "Run workflow" para lanzalo a man
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: tempo
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Descargar a predición
+        run: python scripts/descargar_meteogalicia.py
+      - name: Gardar os cambios no repositorio
+        run: |
+          git config user.name "tempo-bot"
+          git config user.email "tempo-bot@users.noreply.github.com"
+          git add docs/tempo-galiza.json scripts/coordenadas-concellos.json
+          git diff --cached --quiet || git commit -m "Tempo: $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - uses: actions/deploy-pages@v4
