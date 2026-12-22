@@ -37,4 +37,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
-      - uses: actions/deploy-pages@v4
+      - name: Publicar (1.º intento)
+        id: publicar1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Agardar un minuto se fallou
+        if: steps.publicar1.outcome == 'failure'
+        run: sleep 60
+      - name: Publicar (2.º intento)
+        if: steps.publicar1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
